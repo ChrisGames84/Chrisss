@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#121426" />
+  <title>C - GAMES // 16-BIT RETRO HUB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #0e101f;
+      --bg-panel: #191d36;
+      --bg-panel-2: #23284a;
+      --border-light: #6d78b8;
+      --border-dark: #070812;
+      --accent-cyan: #38f8d8;
+      --accent-gold: #ffd13b;
+      --accent-pink: #ff4d8d;
+      --accent-green: #58e85a;
+      --accent-red: #ff5454;
+      --text-main: #f4f6ff;
+      --text-muted: #9ea8d8;
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-vt: 'VT323', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      image-rendering: pixelated;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-vt);
+      font-size: 21px;
+      line-height: 1.25;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body.scanlines::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.24) 3px,
+        rgba(0, 0, 0, 0.24) 4px
+      );
+      z-index: 9999;
+    }
+
+    .pixel-box {
+      background: var(--bg-panel);
+      border: 4px solid var(--border-light);
+      box-shadow:
+        inset -4px -4px 0px var(--border-dark),
+        inset 4px 4px 0px rgba(255, 255, 255, 0.12),
+        0 6px 0 var(--border-dark);
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .pixel-box-dark {
+      background: var(--bg-panel-2);
+      border: 3px solid var(--border-light);
+      box-shadow: inset -3px -3px 0px var(--border-dark);
+      padding: 12px;
+    }
+
+    .pixel-title {
+      font-family: var(--font-pixel);
+      font-size: clamp(13px, 2.2vw, 18px);
+      color: var(--accent-gold);
+      text-shadow: 3px 3px 0 var(--border-dark);
+      margin: 0 0 14px 0;
+      letter-spacing: 0.5px;
+    }
+
+    .pixel-subtitle {
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      color: var(--accent-cyan);
+      margin: 0 0 10px 0;
+    }
+
+    .app-shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 14px 48px 14px;
+    }
+
+    header.top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: linear-gradient(180deg, #272d54 0%, #161a32 100%);
+      border: 4px solid var(--accent-cyan);
+      box-shadow: 0 6px 0 var(--border-dark);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      font-family: var(--font-pixel);
+      font-size: clamp(16px, 3vw, 24px);
+      color: var(--accent-gold);
+      text-shadow: 3px 3px 0 var(--accent-pink), 6px 6px 0 var(--border-dark);
+      margin: 0;
+    }
+
+    .brand-tag {
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      color: var(--accent-cyan);
+      background: var(--border-dark);
+      padding: 5px 7px;
+      border: 2px solid var(--accent-cyan);
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, .btn {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      background: var(--bg-panel-2);
+      color: var(--text-main);
+      border: 3px solid var(--border-light);
+      box-shadow: inset -3px -3px 0 var(--border-dark), 0 4px 0 var(--border-dark);
+      padding: 10px 12px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.05s steps(2);
+    }
+
+    button:hover, .btn:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+
+    button:active, .btn:active {
+      transform: translateY(3px);
+      box-shadow: inset -2px -2px 0 var(--border-dark), 0 1px 0 var(--border-dark);
+    }
+
+    button.btn-gold {
+      background: #4e3b09;
+      border-color: var(--accent-gold);
+      color: var(--accent-gold);
+    }
+
+    button.btn-green {
+      background: #13421c;
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    button.btn-pink {
+      background: #4d132b;
+      border-color: var(--accent-pink);
+      color: var(--accent-pink);
+    }
+
+    button.btn-red {
+      background: #4a1212;
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+    }
+
+    nav.tab-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 720px) {
+      nav.tab-bar {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .tab-btn {
+      padding: 13px 10px;
+      font-size: 10px;
+      text-align: center;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-cyan);
+      color: var(--border-dark);
+      border-color: #ffffff;
+      box-shadow: inset -3px -3px 0 #168574, 0 5px 0 var(--border-dark);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 820px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      color: var(--accent-cyan);
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      font-family: var(--font-vt);
+      font-size: 21px;
+      background: var(--border-dark);
+      color: var(--text-main);
+      border: 3px solid var(--border-light);
+      padding: 8px 10px;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent-gold);
+    }
+
+    .news-card {
+      background: var(--bg-panel-2);
+      border: 3px solid var(--border-light);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .news-meta {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: var(--accent-gold);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .news-title {
+      font-size: 23px;
+      color: var(--text-main);
+      margin: 4px 0;
+      font-weight: bold;
+    }
+
+    .news-desc {
+      color: var(--text-muted);
+      font-size: 19px;
+      margin: 0;
+    }
+
+    .sold-item {
+      background: var(--bg-panel-2);
+      border: 3px solid var(--border-light);
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .price-tag {
+      font-family: var(--font-pixel);
+      font-size: 12px;
+      color: var(--accent-green);
+      background: var(--border-dark);
+      padding: 6px 9px;
+      border: 2px solid var(--accent-green);
+    }
+
+    .avg-banner {
+      background: #14283b;
+      border: 3px solid var(--accent-gold);
+      padding: 14px;
+      margin: 14px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--bg-panel-2);
+      border: 3px solid var(--border-light);
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-value {
+      font-family: var(--font-pixel);
+      font-size: 14px;
+      color: var(--accent-gold);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 3px solid var(--border-light);
+      background: var(--border-dark);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 660px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 2px solid #24294a;
+      text-align: left;
+      font-size: 20px;
+    }
+
+    th {
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      color: var(--accent-cyan);
+      background: var(--bg-panel-2);
+    }
+
+    .arcade-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    canvas#gameCanvas {
+      width: 100%;
+      max-width: 640px;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      background: #090b16;
+      border: 4px solid var(--accent-cyan);
+      box-shadow: 0 6px 0 var(--border-dark);
+      touch-action: none;
+    }
+
+    .touch-pad {
+      display: none;
+      width: 100%;
+      max-width: 640px;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      user-select: none;
+    }
+
+    @media (hover: none) and (pointer: coarse), (max-width: 720px) {
+      .touch-pad {
+        display: flex;
+      }
+    }
+
+    .dpad-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    .touch-btn {
+      width: 62px;
+      height: 58px;
+      font-size: 14px;
+    }
+
+    .fire-btn {
+      width: 110px;
+      height: 58px;
+      font-size: 11px;
+    }
+
+    .status-msg {
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      color: var(--accent-cyan);
+      min-height: 18px;
+      margin-top: 8px;
+    }
+
+    .muted {
+      color: var(--text-muted);
+    }
+
+    .hidden-input {
+      display: none;
+    }
+  </style>
+</head>
+<body class="scanlines">
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-group">
+        <h1 class="brand-logo">C - GAMES</h1>
+        <span class="brand-tag">16-BIT PWA</span>
+      </div>
+      <div class="top-controls">
+        <button id="btnSound" type="button" class="btn-green">SFX: ON</button>
+        <button id="btnScanlines" type="button">CRT: ON</button>
+        <button id="btnInstall" type="button" class="btn-gold" style="display:none;">INSTALLA APP</button>
+      </div>
+    </header>
+
+    <nav class="tab-bar" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="news">1. NOTIZIE RSS</button>
+      <button type="button" class="tab-btn" data-tab="pricing">2. PREZZI EBAY</button>
+      <button type="button" class="tab-btn" data-tab="collection">3. COLLEZIONE</button>
+      <button type="button" class="tab-btn" data-tab="arcade">4. ARCADE 16-BIT</button>
+    </nav>
+
+    <!-- TAB 1: NOTIZIE RSS -->
+    <section id="tab-news" class="tab-panel active">
+      <div class="pixel-box">
+        <h2 class="pixel-title">AGGREGATORE NOTIZIE RETRO &amp; GAMING</h2>
+        <div class="grid-2">
+          <div>
+            <label for="feedSelect">SORGENTE RSS PREIMPOSTATA</label>
+            <select id="feedSelect">
+              <option value="https://www.retro gamers.net/feed/" data-custom="false">Retro Gamer (Feed RSS)</option>
+              <option value="https://www.nintendolife.com/feeds/news" data-custom="false">Nintendo Life News</option>
+              <option value="https://www.timeextension.com/feeds/news" data-custom="false">Time Extension Retro News</option>
+              <option value="custom" data-custom="true">URL RSS Personalizzato...</option>
+            </select>
+          </div>
+          <div id="customFeedWrap" style="display:none;">
+            <label for="customFeedUrl">URL FEED RSS PERSONALIZZATO</label>
+            <input id="customFeedUrl" type="url" placeholder="https://esempio.it/feed.xml" />
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:10px;">
+          <button type="button" id="btnLoadFeed" class="btn-gold">AGGIORNA FEED</button>
+          <button type="button" id="btnOfflineSample">CARICA ARCHIVIO LOCALE</button>
+        </div>
+        <div id="newsStatus" class="status-msg">PRONTO. SELEZIONA UN FEED E PREMI AGGIORNA.</div>
+      </div>
+
+      <div id="newsGrid" class="grid-3"></div>
+    </section>
+
+    <!-- TAB 2: VALUTAZIONE PREZZI EBAY (PRIMI 3 VENDUTI) -->
+    <section id="tab-pricing" class="tab-panel">
+      <div class="pixel-box">
+        <h2 class="pixel-title">VALUTAZIONE PREZZI // PRIMI 3 VENDUTI EBAY</h2>
+        <p class="muted" style="margin-top:0;">
+          Inserisci titolo, console e regione/condizione. Puoi aprire direttamente la ricerca filtrata su eBay per le inserzioni vendute (<em>Sold / Completed</em>) oppure inserire i prezzi dei primi 3 annunci venduti trovati per calcolare la valutazione media e inviare il gioco alla collezione.
+        </p>
+
+        <div class="grid-3">
+          <div>
+            <label for="evalTitle">TITOLO GIOCO / CARTUCCIA</label>
+            <input id="evalTitle" type="text" placeholder="Es. Chrono Trigger SNES" />
+          </div>
+          <div>
+            <label for="evalPlatform">PIATTAFORMA / CONSOLE</label>
+            <input id="evalPlatform" type="text" placeholder="Es. SNES / PS1 / Mega Drive" />
+          </div>
+          <div>
+            <label for="evalRegion">DOMINIO EBAY</label>
+            <select id="evalRegion">
+              <option value="it">eBay.it (EUR €)</option>
+              <option value="com">eBay.com (USD $)</option>
+              <option value="co.uk">eBay.co.uk (GBP £)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:10px;">
+          <button type="button" id="btnOpenEbaySold" class="btn-gold">APRI EBAY VENDUTI (SOLD)</button>
+          <button type="button" id="btnFillExampleSold">RIEMPI ESEMPIO 3 VENDUTI</button>
+        </div>
+
+        <hr style="border:none; border-top:3px dashed var(--border-light); margin:16px 0;" />
+
+        <h3 class="pixel-subtitle">INSERISCI I PRIMI 3 ANNUNCI VENDUTI</h3>
+        <div class="grid-3">
+          <div class="pixel-box-dark">
+            <label for="sold1Title">VENDUTO #1 - TITOLO / NOTE</label>
+            <input id="sold1Title" type="text" placeholder="Annuncio venduto 1" style="margin-bottom:8px;" />
+            <label for="sold1Price">PREZZO VENDITA #1</label>
+            <input id="sold1Price" type="number" step="0.01" min="0" placeholder="0.00" />
+          </div>
+          <div class="pixel-box-dark">
+            <label for="sold2Title">VENDUTO #2 - TITOLO / NOTE</label>
+            <input id="sold2Title" type="text" placeholder="Annuncio venduto 2" style="margin-bottom:8px;" />
+            <label for="sold2Price">PREZZO VENDITA #2</label>
+            <input id="sold2Price" type="number" step="0.01" min="0" placeholder="0.00" />
+          </div>
+          <div class="pixel-box-dark">
+            <label for="sold3Title">VENDUTO #3 - TITOLO / NOTE</label>
+            <input id="sold3Title" type="text" placeholder="Annuncio venduto 3" style="margin-bottom:8px;" />
+            <label for="sold3Price">PREZZO VENDITA #3</label>
+            <input id="sold3Price" type="number" step="0.01" min="0" placeholder="0.00" />
+          </div>
+        </div>
+
+        <div style="margin-top:14px; display:flex; flex-wrap:wrap; gap:10px;">
+          <button type="button" id="btnCalcAvg" class="btn-green">CALCOLA MEDIA PRIMI 3</button>
+          <button type="button" id="btnSendToCollection" class="btn-gold">AGGIUNGI A COLLEZIONE</button>
+        </div>
+
+        <div id="avgBanner" class="avg-banner" style="display:none;">
+          <div>
+            <div class="pixel-subtitle" style="margin-bottom:4px;">VALORE MEDIO STIMATO (TOP 3 VENDUTI)</div>
+            <div id="avgDetails" class="muted"></div>
+          </div>
+          <div id="avgValue" class="price-tag">0.00</div>
+        </div>
+
+        <div id="soldPreviewList"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: COLLEZIONE (CSV / JSON) -->
+    <section id="tab-collection" class="tab-panel">
+      <div class="pixel-box">
+        <h2 class="pixel-title">GESTIONE COLLEZIONE RETRO</h2>
+
+        <div class="grid-3" style="margin-bottom:16px;">
+          <div class="stat-card">
+            <div class="stat-label">TITOLI IN ARCHIVIO</div>
+            <div id="statCount" class="stat-value">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">SPESA TOTALE</div>
+            <div id="statPaid" class="stat-value">0.00</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">VALORE STIMATO</div>
+            <div id="statEst" class="stat-value">0.00</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label for="colTitle">TITOLO GIOCO</label>
+            <input id="colTitle" type="text" placeholder="Es. Super Metroid" />
+          </div>
+          <div>
+            <label for="colPlatform">PIATTAFORMA</label>
+            <input id="colPlatform" type="text" placeholder="Es. SNES" />
+          </div>
+          <div>
+            <label for="colCondition">CONDIZIONE / CIB</label>
+            <select id="colCondition">
+              <option value="Loose (Solo Cartuccia/Disco)">Loose (Solo Cartuccia/Disco)</option>
+              <option value="CIB (Completo)">CIB (Completo)</option>
+              <option value="Mint / Sealed">Mint / Sealed</option>
+              <option value="Boxed">Boxed</option>
+            </select>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div>
+              <label for="colPaid">PAGATO</label>
+              <input id="colPaid" type="number" step="0.01" min="0" placeholder="0.00" />
+            </div>
+            <div>
+              <label for="colValue">VALORE STIMATO</label>
+              <input id="colValue" type="number" step="0.01" min="0" placeholder="0.00" />
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px; display:flex; flex-wrap:wrap; gap:10px;">
+          <button type="button" id="btnAddItem" class="btn-green">SALVA IN COLLEZIONE</button>
+          <button type="button" id="btnExportCsv" class="btn-gold">ESPORTA CSV</button>
+          <button type="button" id="btnExportJson">ESPORTA JSON</button>
+          <button type="button" id="btnImportTrigger">IMPORTA CSV / JSON</button>
+          <button type="button" id="btnClearCollection" class="btn-red">SVUOTA TUTTO</button>
+          <input id="importFileInput" type="file" accept=".csv,.json,application/json,text/csv" class="hidden-input" />
+        </div>
+        <div id="colStatus" class="status-msg">COLLEZIONE SINCRONIZZATA IN MEMORIA LOCALE.</div>
+      </div>
+
+      <div class="pixel-box">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+          <h3 class="pixel-subtitle" style="margin:0;">ELENCO GIOCHI</h3>
+          <input id="colSearch" type="text" placeholder="Filtra per titolo o console..." style="max-width:300px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>TITOLO</th>
+                <th>CONSOLE</th>
+                <th>CONDIZIONE</th>
+                <th>PAGATO</th>
+                <th>VALORE</th>
+                <th>AZIONI</th>
+              </tr>
+            </thead>
+            <tbody id="collectionBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MINI-GIOCO ARCADE 16-BIT -->
+    <section id="tab-arcade" class="tab-panel">
+      <div class="pixel-box arcade-stage">
+        <h2 
