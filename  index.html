@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#120d24" />
+  <meta name="description" content="C - Games: Hub Retrogaming 16-Bit, Aggregatore RSS, Valutazione Prezzi eBay Sold, Gestione Collezione CSV/JSON e Mini-Gioco Arcade." />
+  <title>C - Games | 16-Bit Retro Hub & Collection Manager</title>
+
+  <!-- Google Fonts: Font autentici 8/16-bit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN per layout fluido e responsive -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Manifest PWA generato dinamicamente in linea -->
+  <link id="pwa-manifest" rel="manifest" />
+
+  <style>
+    /* ==========================================================================
+       DESIGN SYSTEM 16-BIT (SNES / MEGA DRIVE PALETTE & PIXEL BORDERS)
+       ========================================================================== */
+    :root {
+      --bg-void: #0d091a;
+      --bg-panel: #191330;
+      --bg-panel-alt: #231b42;
+      --bg-input: #0a0714;
+      --border-light: #6d5ce8;
+      --border-dark: #06040d;
+      --neon-cyan: #00f5d4;
+      --neon-pink: #ff2a85;
+      --neon-yellow: #fee440;
+      --neon-green: #38b000;
+      --neon-orange: #ff9e00;
+      --text-main: #f4f1ff;
+      --text-muted: #a39bc2;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-void);
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(109, 92, 232, 0.14) 0%, transparent 45%),
+        radial-gradient(circle at 85% 80%, rgba(255, 42, 133, 0.12) 0%, transparent 45%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 24px 24px, 24px 24px;
+      color: var(--text-main);
+      font-family: 'VT323', monospace;
+      font-size: 1.25rem;
+      line-height: 1.35;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-pixel {
+      font-family: 'Press Start 2P', monospace;
+      letter-spacing: 0.04em;
+    }
+
+    .font-vt {
+      font-family: 'VT323', monospace;
+    }
+
+    /* Effetto Scanline CRT opzionale */
+    body.crt-enabled::after {
+      content: " ";
+      display: block;
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      right: 0;
+      background:
+        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.28) 50%),
+        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+      z-index: 9999;
+      background-size: 100% 3px, 6px 100%;
+      pointer-events: none;
+    }
+
+    /* Cornici Pixel Art 16-bit a gradini */
+    .pixel-box {
+      background-color: var(--bg-panel);
+      border: 4px solid #06040d;
+      box-shadow:
+        inset 3px 3px 0px rgba(255, 255, 255, 0.14),
+        inset -3px -3px 0px rgba(0, 0, 0, 0.55),
+        0 0 0 2px var(--border-light),
+        6px 6px 0px rgba(0, 0, 0, 0.65);
+      border-radius: 2px;
+      position: relative;
+    }
+
+    .pixel-box-alt {
+      background-color: var(--bg-panel-alt);
+      border: 3px solid #06040d;
+      box-shadow:
+        inset 2px 2px 0px rgba(255, 255, 255, 0.1),
+        inset -2px -2px 0px rgba(0, 0, 0, 0.5),
+        0 0 0 2px #43379c;
+      border-radius: 2px;
+    }
+
+    /* Pulsanti Arcade Tactile 16-bit */
+    .pixel-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.7rem;
+      padding: 0.65rem 0.95rem;
+      border: 3px solid #06040d;
+      background-color: #36297a;
+      color: #ffffff;
+      box-shadow:
+        inset 2px 2px 0px rgba(255, 255, 255, 0.28),
+        inset -3px -3px 0px rgba(0, 0, 0, 0.55),
+        3px 3px 0px #06040d;
+      cursor: pointer;
+      transition: transform 0.06s steps(2), background-color 0.1s;
+      user-select: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      text-decoration: none;
+    }
+
+    .pixel-btn:hover {
+      background-color: #4938a3;
+      color: var(--neon-yellow);
+    }
+
+    .pixel-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow:
+        inset 2px 2px 0px rgba(0, 0, 0, 0.5),
+        1px 1px 0px #06040d;
+    }
+
+    .pixel-btn-cyan {
+      background-color: #008b7a;
+      color: #ffffff;
+    }
+    .pixel-btn-cyan:hover {
+      background-color: #00b39d;
+      color: #ffffff;
+    }
+
+    .pixel-btn-pink {
+      background-color: #b8145a;
+      color: #ffffff;
+    }
+    .pixel-btn-pink:hover {
+      background-color: #e01b6f;
+      color: var(--neon-yellow);
+    }
+
+    .pixel-btn-yellow {
+      background-color: #c99a00;
+      color: #0d091a;
+    }
+    .pixel-btn-yellow:hover {
+      background-color: #f0b800;
+      color: #0d091a;
+    }
+
+    .pixel-btn-green {
+      background-color: #267800;
+      color: #ffffff;
+    }
+    .pixel-btn-green:hover {
+      background-color: #33a100;
+      color: #ffffff;
+    }
+
+    /* Tab di navigazione console */
+    .tab-btn {
+      font-family: 'Press Start 2P', monospace;
+      font-size: 0.65rem;
+      padding: 0.75rem 0.85rem;
+      background-color: #16102b;
+      color: var(--text-muted);
+      border: 3px solid #06040d;
+      box-shadow: inset 2px 2px 0px rgba(255,255,255,0.08), 3px 3px 0px #06040d;
+      cursor: pointer;
+      transition: all 0.08s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .tab-btn:hover {
+      color: var(--neon-cyan);
+      background-color: #211840;
+    }
+
+    .tab-btn.active {
+      background-color: var(--neon-pink);
+      color: #ffffff;
+      box-shadow:
+        inset 2px 2px 0px rgba(255,255,255,0.35),
+        inset -2px -2px 0px rgba(0,0,0,0.45),
+        0 0 14px rgba(255, 42, 133, 0.55),
+        3px 3px 0px #06040d;
+      transform: translateY(-2px);
+    }
+
+    /* Input & Select 16-bit */
+    .pixel-input, .pixel-select {
+      background-color: var(--bg-input);
+      color: var(--neon-cyan);
+      border: 3px solid #06040d;
+      box-shadow: inset 3px 3px 0px rgba(0, 0, 0, 0.8), 0 0 0 2px #43379c;
+      font-family: 'VT323', monospace;
+      font-size: 1.3rem;
+      padding: 0.45rem 0.75rem;
+      width: 100%;
+      outline: none;
+    }
+
+    .pixel-input:focus, .pixel-select:focus {
+      box-shadow: inset 3px 3px 0px rgba(0, 0, 0, 0.8), 0 0 0 2px var(--neon-cyan);
+    }
+
+    .pixel-input::placeholder {
+      color: #5d5482;
+    }
+
+    /* Badge Condizione Gioco */
+    .badge-loose {
+      background-color: #2d4263;
+      color: #8ce0ff;
+      border: 2px solid #06040d;
+    }
+    .badge-cib {
+      background-color: #1f5c3a;
+      color: #7affb2;
+      border: 2px solid #06040d;
+    }
+    .badge-sealed {
+      background-color: #6b4c00;
+      color: #ffe66d;
+      border: 2px solid #06040d;
+    }
+
+    /* Animazione lampeggio "INSERT COIN" */
+    @keyframes blink-step {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0.2; }
+    }
+    .animate-blink {
+      animation: blink-step 1.2s infinite;
+    }
+
+    /* Canvas Arcade responsivo */
+    #arcade-canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      background-color: #070510;
+      border: 4px solid #06040d;
+      box-shadow: 0 0 0 3px var(--neon-cyan), 0 0 24px rgba(0, 245, 212, 0.25);
+      width: 100%;
+      max-width: 640px;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      display: block;
+      margin: 0 auto;
+      touch-action: none;
+    }
+
+    /* Custom Scrollbar 16-bit */
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d091a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #43379c;
+      border: 2px solid #06040d;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--neon-pink);
+    }
+  </style>
+</head>
+<body class="crt-enabled">
+
+  <!-- TOAST NOTIFICATION SYSTEM (Sostituisce alert/confirm) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- MODALE DI CONFERMA PERSONALIZZATO -->
+  <div id="confirm-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4">
+    <div class="pixel-box max-w-md w-full p-5 text-center">
+      <div class="font-pixel text-xs text-[#fee440] mb-3">! ATTENZIONE GIOCATORE 1 !</div>
+      <p id="confirm-message" class="text-xl mb-5 text-white">Sei sicuro di voler procedere?</p>
+      <div class="flex justify-center gap-3">
+        <button id="confirm-yes" class="pixel-btn pixel-btn-pink">CONFERMA</button>
+        <button id="confirm-no" class="pixel-btn">ANNULLA</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE INFO & DEPLOY GITHUB -->
+  <div id="github-modal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div class="pixel-box max-w-2xl w-full p-5 sm:p-6 my-auto">
+      <div class="flex items-center justify-between border-b-2 border-[#43379c] pb-3 mb-4">
+        <h2 class="font-pixel text-xs sm:text-sm text-[#00f5d4]">DEPLOY SU GITHUB & PWA</h2>
+        <button onclick="toggleGithubModal(false)" class="pixel-btn pixel-btn-pink !py-1.5 !px-2.5">X</button>
+      </div>
+      <div class="space-y-3 text-lg text-[#e0dbff]">
+        <p><span class="text-[#fee440] font-bold">C - Games</span> è progettata come applicazione <span class="text-[#00f5d4]">Single-File HTML</span> autonoma con supporto PWA (installabile su smartphone e desktop) e funzionamento offline.</p>
+        <div class="pixel-box-alt p-3 space-y-2">
+          <div class="font-pixel text-[11px] text-[#ff2a85]">COME PUBBLICARE SU GITHUB PAGES:</div>
+          <ol class="list-decimal list-inside space-y-1 text-lg">
+            <li>Crea un nuovo repository pubblico su GitHub (es. <code class="text-[#00f5d4]">c-games-retro-hub</code>).</li>
+            <li>Carica questo file rinominandolo esattamente <code class="text-[#fee440]">index.html</code> nella root del repository.</li>
+            <li>Vai su <span class="text-white font-bold">Settings &rarr; Pages</span> nel tuo repository GitHub.</li>
+            <li>In <span class="text-white font-bold">Branch</span> seleziona <code class="text-[#00f5d4]">main</code> e cartella <code class="text-[#00f5d4]">/(root)</code>, poi clicca <span class="text-white font-bold">Save</span>.</li>
+            <li>Dopo circa 60 secondi l'app sarà online al tuo link <code class="text-[#fee440]">https://tuo-username.github.io/c-games-retro-hub/</code>!</li>
+          </ol>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+          <button onclick="downloadSelfHtml()" class="pixel-btn pixel-btn-cyan">
+            <span>&#128190;</span> SCARICA INDEX.HTML
+          </button>
+          <button id="pwa-install-btn" onclick="installPWA()" class="pixel-btn pixel-btn-yellow hidden">
+            <span>&#128241;</span> INSTALLA APP (PWA)
+          </button>
+          <button onclick="toggleGithubModal(false)" class="pixel-btn">CHIUDI</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENITORE PRINCIPALE -->
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- HEADER CONSOLE 16-BIT -->
+    <header class="pixel-box p-4 sm:p-5 mb-5">
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+        <!-- Logo & Titolo Pixel -->
+        <div class="flex items-center gap-3 sm:gap-4 text-center md:text-left">
+          <!-- Cartuccia SVG Pixel Art inline -->
+          <div class="shrink-0 bg-[#0d091a] p-2 border-2 border-[#00f5d4] shadow-[3px_3px_0_#000]">
+            <svg width="44" height="44" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="2" y="1" width="12" height="14" fill="#6d5ce8"/>
+              <rect x="3" y="1" width="10" height="1" fill="#9d91ff"/>
+              <rect x="4" y="3" width="8" height="6" fill="#0d091a"/>
+              <rect x="5" y="4" width="6" height="4" fill="#ff2a85"/>
+              <rect x="6" y="5" width="4" height="2" fill="#fee440"/>
+              <rect x="4" y="11" width="8" height="3" fill="#231b42"/>
+              <rect x="5" y="14" width="1" height="1" fill="#00f5d4"/>
+              <rect x="7" y="14" width="2" height="1" fill="#00f5d4"/>
+              <rect x="10" y="14" width="1" height="1" fill="#00f5d4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center justify-center md:justify-start gap-2">
+              <h1 class="font-pixel text-xl sm:text-2xl md:text-3xl text-[#fee440] drop-shadow-[3px_3px_0_#ff2a85]">
+                C - GAMES
+              </h1>
+              <span class="font-pixel text-[9px] bg-[#ff2a85] text-white px-1.5 py-0.5 border border-black">16-BIT</span>
+            </div>
+            <p class="text-lg sm:text-xl text-[#00f5d4] mt-0.5">
+              RETRO GAMING HUB &bull; EBAY PRICE TRACKER &bull; COLLECTION &amp; ARCADE
+            </p>
+          </div>
+        </div>
+
+        <!-- Controlli Rapidi Console (Audio, CRT, GitHub/PWA) -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button id="btn-sound-toggle" onclick="toggleSound()" class="pixel-btn !py-2 !px-3" title="Attiva/Disattiva Audio Chiptune">
+            <span id="sound-icon">&#128266;</span> <span id="sound-label">SFX ON</span>
+          </button>
+          <button id="btn-crt-toggle" onclick="toggleCRT()" class="pixel-btn !py-2 !px-3" title="Effetto Scanline CRT">
+            <span>&#128250;</span> <span id="crt-label">CRT ON</span>
+          </button>
+          <button onclick="toggleGithubModal(true)" class="pixel-btn pixel-btn-cyan !py-2 !px-3" title="Istruzioni GitHub Pages e PWA">
+            <span>&#128640;</span> GITHUB / PWA
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra di stato stile HUD Arcade -->
+      <div class="mt-4 pt-3 border-t-2 border-[#2d2357] flex flex-wrap items-center justify-between gap-2 text-base sm:text-lg text-[#a39bc2]">
+        <div class="flex items-center gap-3">
+          <span class="text-[#38b000]">&#9679; SYSTEM READY</span>
+          <span id="net-status" class="text-[#00f5d4]">ONLINE MODE</span>
+        </div>
+        <div class="font-pixel text-[10px] text-[#fee440] animate-blink">
+          PRESS START OR SELECT CARTRIDGE TAB
+        </div>
+        <div id="hud-quick-stats" class="text-white">
+          GIOCHI: <span class="text-[#00f5d4] font-bold">0</span> | VALORE: <span class="text-[#fee440] font-bold">&euro;0.00</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- BARRA DI NAVIGAZIONE ARCADE (4 TAB PRINCIPALI) -->
+    <nav class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 mb-6" aria-label="Menu principale">
+      <button class="tab-btn active" data-tab="news" onclick="switchTab('news')">
+        <span>&#128240;</span> 1. NOTIZIE RSS
+      </button>
+      <button class="tab-btn" data-tab="prices" onclick="switchTab('prices')">
+        <span>&#128176;</span> 2. PREZZI EBAY
+      </button>
+      <button class="tab-btn" data-tab="collection" onclick="switchTab('collection')">
+        <span>&#128190;</span> 3. COLLEZIONE
+      </button>
+      <button class="tab-btn" data-tab="arcade" onclick="switchTab('arcade')">
+        <span>&#128377;</span> 4. MINI-GIOCO
+      </button>
+    </nav>
+
+    <!-- ========================================================================
+         SEZIONE 1: AGGREGATORE NOTIZIE RSS LIVE
+         ======================================================================== -->
+    <section id="tab-news" class="tab-section space-y-5">
+      <div class="pixel-box p-4 sm:p-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-pixel text-sm sm:text-base text-[#00f5d4]">NOTIZIE RETROGAMING LIVE (RSS)</h2>
+            <p class="text-lg text-[#a39bc2]">Ultime news dal mondo 8/16-bit, homebrew, restauri e aste storiche.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="fetchRssFeed(true)" class="pixel-btn pixel-btn-cyan">
+              <span>&#128260;</span> AGGIORNA FEED
+            </button>
+          </div>
+        </div>
+
+        <!-- Selettore Fonte RSS + Aggiunta Feed Personalizzato + Filtro Ricerca -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-4">
+          <div class="md:col-span-5">
+            <label for="rss-source-select" class="block text-base text-[#fee440] mb-1">FONTE FEED RSS:</label>
+            <select id="rss-source-select" onchange="fetchRssFeed(false)" class="pixel-select">
+              <option value="https://www.timeextension.com/feeds/latest">Time Extension (Retro Gaming)</option>
+              <option value="https://retrododo.com/feed/">Retro Dodo (Console & Handhelds)</option>
+              <option value="https://www.nintendolife.com/feeds/retro">Nintendo Life - Retro</option>
+              <option value="https://www.indieretronews.com/feeds/posts/default?alt=rss">Indie Retro News (Homebrew)</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-4">
+            <label for="rss-search-input" class="block text-base text-[#fee440] mb-1">FILTRA NOTIZIE:</label>
+            <input type="text" id="rss-search-input" oninput="renderNewsList()" placeholder="Cerca SNES, Sega, Mario, Amiga..." class="pixel-input" />
+          </div>
+
+          <div class="md:col-span-3 flex items-end">
+            <button onclick="toggleCustomRssBox()" class="pixel-btn w-full">
+              <span>&#10133;</span> AGGIUNGI RSS
+            </button>
+          </div>
+        </div>
+
+        <!-- Box nascosto per aggiungere URL RSS personalizzato -->
+        <div id="custom-rss-box" class="hidden pixel-box-alt p-3 mb-4">
+          <div class="font-pixel text-[10px] text-[#fee440] mb-2">AGGIUNGI FEED RSS PERSONALIZZATO</div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+            <input type="text" id="custom-rss-name" placeholder="Nome sito (es. RetroCollect)" class="pixel-input sm:col-span-4" />
+            <input type="url" id="custom-rss-url" placeholder="https://esempio.com/feed/" class="pixel-input sm:col-span-6" />
+            <button onclick="addCustomRssFeed()" class="pixel-btn pixel-btn-green sm:col-span-2">SALVA</button>
+          </div>
+        </div>
+
+        <!-- Stato caricamento RSS -->
+        <div id="rss-status-bar" class="text-base text-[#00f5d4] mb-3 flex items-center justify-between">
+          <span id="rss-status-text">Pronto per la sincronizzazione feed...</span>
+          <span id="rss-count-badge" class="bg-[#0d091a] px-2 py-0.5 border border-[#43379c] text-[#fee440]">0 ARTICOLI</span>
+        </div>
+
+        <!-- Griglia Notizie -->
+        <div id="news-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Popolato via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SEZIONE 2: VALUTAZIONE PREZZI (EBAY VENDUTI / SOLD LISTINGS)
+         ======================================================================== -->
+    <section id="tab-prices" class="tab-section hidden space-y-5">
+      <div class="pixel-box p-4 sm:p-5">
+        <div class="mb-4">
+          <h2 class="font-pixel text-sm sm:text-base text-[#fee440]">VALUTAZIONE PREZZI REALI (EBAY SOLD)</h2>
+          <p class="text-lg text-[#a39bc2]">
+            Genera ricerche dirette sugli <span class="text-[#00f5d4]">oggetti realmente venduti su eBay</span> e calcola la media dei primi 3 annunci per stimare il valore di mercato.
+          </p>
+        </div>
+
+        <!-- Form Ricerca eBay Sold -->
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 mb-4">
+          <div class="sm:col-span-5">
+            <label for="price-title" class="block text-base text-[#00f5d4] mb-1">TITOLO VIDEOGIOCO:</label>
+            <input type="text" id="price-title" placeholder="es. Super Metroid, Castlevania, Chrono Trigger" class="pixel-input" value="Super Metroid" />
+          </div>
+          <div class="sm:col-span-4">
+            <label for="price-platform" class="block text-base text-[#00f5d4] mb-1">CONSOLE / PIATTAFORMA:</label>
+            <select id="price-platform" class="pixel-select">
+              <option value="SNES">Super Nintendo (SNES)</option>
+              <option value="NES">Nintendo NES</option>
+              <option value="Mega Drive">Sega Mega Drive / Genesis</option>
+              <option value="Game Boy">Nintendo Game Boy / Color</option>
+              <option value="GBA">Game Boy Advance (GBA)</option>
+              <option value="N64">Nintendo 64</option>
+              <option value="PS1">PlayStation 1 (PS1)</option>
+              <option value="PS2">PlayStation 2 (PS2)</option>
+              <option value="Dreamcast">Sega Dreamcast</option>
+              <option value="Saturn">Sega Saturn</option>
+              <option value="Neo Geo">SNK Neo Geo</option>
+              <option value="Amiga">Commodore Amiga</option>
+            </select>
+          </div>
+          <div class="sm:col-span-3">
+            <label for="price-condition" class="block text-base text-[#00f5d4] mb-1">CONDIZIONE:</label>
+            <select id="price-condition" class="pixel-select">
+              <option value="Loose">Loose (Solo Cartuccia/Disco)</option>
+              <option value="CIB" selected>CIB (Box + Manuale)</option>
+              <option value="Sealed">Sealed (Sigillato Nuovo)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Pulsanti Apertura Diretta eBay Sold (IT + COM) e Stima Rapida -->
+        <div class="flex flex-wrap gap-3 mb-6">
+          <button onclick="openEbaySold('it')" class="pixel-btn pixel-btn-yellow">
+            <span>&#128269;</span> CERCA VENDUTI SU EBAY.IT
+          </button>
+          <button onclick="openEbaySold('com')" class="pixel-btn pixel-btn-cyan">
+            <span>&#127758;</span> CERCA VENDUTI SU EBAY.COM
+          </button>
+          <button onclick="generateSmartEstimate()" class="pixel-btn">
+            <span>&#129302;</span> SIMULA 3 VENDITE DI RIFERIMENTO
+          </button>
+        </div>
+
+        <!-- Calcolatore Interattivo dei Primi 3 Annunci Venduti su eBay -->
+        <div class="pixel-box-alt p-4 sm:p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 border-b-2 border-[#43379c] pb-2">
+            <h3 class="font-pixel text-xs text-[#ff2a85]">ANALISI PRIMI 3 ANNUNCI VENDUTI SU EBAY</h3>
+            <span class="text-base text-[#a39bc2]">Inserisci i 3 prezzi finali osservati su eBay Sold</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+            <!-- Annuncio Venduto #1 -->
+            <div class="bg-[#120d24] p-3 border-2 border-[#06040d]">
+              <div class="font-pixel text-[10px] text-[#00f5d4] mb-1.5">ANNUNCIO VENDUTO #1</div>
+              <input type="text" id="sold-label-1" value="Asta conclusa PAL ITA" class="pixel-input !text-base mb-2" placeholder="Descrizione breve" />
+              <div class="flex items-center gap-2">
+                <span class="text-[#fee440] font-bold text-2xl">&euro;</span>
+                <input type="number" id="sold-price-1" step="0.50" min="0" value="65.00" oninput="calculateEbayAverage()" class="pixel-input" />
+              </div>
+            </div>
+
+            <!-- Annuncio Venduto #2 -->
+            <div class="bg-[#120d24] p-3 border-2 border-[#06040d]">
+              <div class="font-pixel text-[10px] text-[#00f5d4] mb-1.5">ANNUNCIO VENDUTO #2</div>
+              <input type="text" id="sold-label-2" value="Compralo Subito venduto" class="pixel-input !text-base mb-2" placeholder="Descrizione breve" />
+              <div class="flex items-center gap-2">
+                <span class="text-[#fee440] font-bold text-2xl">&euro;</span>
+                <input type="number" id="sold-price-2" step="0.50" min="0" value="72.50" oninput="calculateEbayAverage()" class="pixel-input" />
+              </div>
+            </div>
+
+            <!-- Annuncio Venduto #3 -->
+            <div class="bg-[#120d24] p-3 border-2 border-[#06040d]">
+              <div class="font-pixel text-[10px] text-[#00f5d4] mb-1.5">ANNUNCIO VENDUTO #3</div>
+              <input type="text" id="sold-label-3" value="Asta retro con manuali" class="pixel-input !text-base mb-2" placeholder="Descrizione breve" />
+              <div class="flex items-center gap-2">
+                <span class="text-[#fee440] font-bold text-2xl">&euro;</span>
+                <input type="number" id="sold-price-3" step="0.50" min="0" value="68.00" oninput="calculateEbayAverage()" class="pixel-input" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Risultato Valutazione Media & Azione Rapida verso Collezione -->
+          <div class="bg-[#0a0714] border-2 border-[#fee440] p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="text-center md:text-left">
+              <div class="font-pixel text-[10px] text-[#a39bc2]">VALORE MEDIO DI MERCATO STIMATO:</div>
+              <div class="flex flex-wrap items-baseline justify-center md:justify-start gap-3 mt-1">
+                <span id="ebay-avg-price" class="font-pixel text-2xl sm:text-3xl text-[#fee440]">&euro;68.50</span>
+                <span id="ebay-range-price" class="text-lg text-[#00f5d4]">Range: &euro;65.00 - &euro;72.50</span>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap justify-center gap-2">
+              <button onclick="sendEvaluatedGameToCollection()" class="pixel-btn pixel-btn-green">
+                <span>&#10133;</span> AGGIUNGI ALLA COLLEZIONE
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SEZIONE 3: GESTIONE COLLEZIONE (CRUD + IMPORT/EXPORT CSV & JSON)
+         ======================================================================== -->
+    <section id="tab-collection" class="tab-section hidden space-y-5">
+      <!-- Dashboard Statistiche Collezione -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="pixel-box p-3 sm:p-4 text-center">
+          <div class="font-pixel text-[9px] sm:text-[10px] text-[#a39bc2] mb-1">TITOLI TOTALI</div>
+          <div id="stat-total-count" class="font-pixel text-xl sm:text-2xl text-[#00f5d4]">0</div>
+        </div>
+        <div class="pixel-box p-3 sm:p-4 text-center">
+          <div class="font-pixel text-[9px] sm:text-[10px] text-[#a39bc2] mb-1">VALORE STIMATO</div>
+          <div id="stat-total-value" class="font-pixel text-xl sm:text-2xl text-[#fee440]">&euro;0.00</div>
+        </div>
+        <div class="pixel-box p-3 sm:p-4 text-center">
+          <div class="font-pixel text-[9px] sm:text-[10px] text-[#a39bc2] mb-1">SPESA TOTALE</div>
+          <div id="stat-total-paid" class="font-pixel text-xl sm:text-2xl text-white">&euro;0.00</div>
+        </div>
+        <div class="pixel-box p-3 sm:p-4 text-center">
+          <div class="font-pixel text-[9px] sm:text-[10px] text-[#a39bc2] mb-1">BILANCIO / ROI</div>
+          <div id="stat-total-profit" class="font-pixel text-xl sm:text-2xl text-[#38b000]">+&euro;0.00</div>
+        </div>
+      </div>
+
+      <!-- Form Aggiunta / Modifica Gioco -->
+      <div class="pixel-box p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 id="form-collection-title" class="font-pixel text-xs sm:text-sm text-[#00f5d4]">AGGIUNGI GIOCO ALLA COLLEZIONE</h2>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportCollectionJSON()" class="pixel-btn pixel-btn-cyan !text-[10px] !py-1.5 !px-2.5">
+              <span>&#11015;</span> EXPORT JSON
+            </button>
+            <button onclick="exportCollectionCSV()" class="pixel-btn pixel-btn-yellow !text-[10px] !py-1.5 !px-2.5">
+              <span>&#11015;</span> EXPORT CSV
+            </button>
+            <label class="pixel-btn !text-[10px] !py-1.5 !px-2.5 cursor-pointer">
+              <span>&#11014;</span> IMPORT CSV/JSON
+              <input type="file" id="import-file-input" accept=".json,.csv" onchange="handleImportFile(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <form id="collection-form" onsubmit="saveGameItem(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+          <input type="hidden" id="game-edit-id" value="" />
+
+          <div class="sm:col-span-4">
+            <label class="block text-base text-[#fee440] mb-1">TITOLO GIOCO *</label>
+            <input type="text" id="game-title" required placeholder="es. Sonic the Hedgehog 2" class="pixel-input" />
+          </div>
+
+          <div class="sm:col-span-3">
+            <label class="block text-base text-[#fee440] mb-1">CONSOLE *</label>
+            <select id="game-platform" class="pixel-select">
+              <option value="SNES">SNES</option>
+              <option value="NES">NES</option>
+              <option value="Mega Drive">Mega Drive</option>
+              <option value="Game Boy">Game Boy</option>
+              <option value="GBA">GBA</option>
+              <option value="N64">Nintendo 64</option>
+              <option value="PS1">PlayStation 1</option>
+              <option value="PS2">PlayStation 2</option>
+              <option value="Dreamcast">Dreamcast</option>
+              <option value="Saturn">Saturn</option>
+              <option value="Neo Geo">Neo Geo</option>
+              <option value="Altro">Altro / PC Retro</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="block text-base text-[#fee440] mb-1">CONDIZIONE</label>
+            <select id="game-condition" class="pixel-select">
+              <option value="Loose">Loose</option>
+              <option value="CIB" selected>CIB</option>
+              <option value="Sealed">Sealed</option>
+            </select>
+          </div>
+
+          <div class="sm:col-span-3 grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-base text-[#fee440] mb-1">PAGATO (&euro;)</label>
+              <input type="number" id="game-paid" step="0.01" min="0" value="0" class="pixel-input" />
+            </div>
+            <div>
+              <label class="block text-base text-[#fee440] mb-1">VALORE (&euro;)</label>
+              <input type="number" id="game-value" step="0.01" min="0" value="0" class="pixel-input" />
+            </div>
+          </div>
+
+          <div class="sm:col-span-9">
+            <label class="block text-base text-[#fee440] mb-1">NOTE / REGIONE (PAL, NTSC-J, CONDIZIONI SCATOLA)</label>
+            <input type="text" id="game-notes" placeholder="es. PAL ITA completo di poster e manuale in ottime condizioni" class="pixel-input" />
+          </div>
+
+          <div class="sm:col-span-3 flex items-end gap-2">
+            <button type="submit" id="btn-save-game" class="pixel-btn pixel-btn-green w-full">
+              <span>&#128190;</span> SALVA GIOCO
+            </button>
+            <button type="button" id="btn-cancel-edit" onclick="resetCollectionForm()" class="pixel-btn pixel-btn-pink hidden">
+              X
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Filtri & Lista Collezione -->
+      <div class="pixel-box p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row gap-3 justify-between mb-4">
+          <div class="flex-1">
+            <input type="text" id="collection-search" oninput="renderCollection()" placeholder="Cerca nella tua collezione per titolo o note..." class="pixel-input" />
+          </div>
+          <div class="sm:w-52">
+            <select id="collection-filter-platform" onchange="renderCollection()" class="pixel-select">
+              <option value="ALL">Tutte le Console</option>
+              <option value="SNES">SNES</option>
+              <option value="NES">NES</option>
+              <option value="Mega Drive">Mega Drive</option>
+              <option value="Game Boy">Game Boy</option>
+              <option value="GBA">GBA</option>
+              <option value="N64">Nintendo 64</option>
+              <option value="PS1">PlayStation 1</option>
+              <option value="PS2">PlayStation 2</option>
+              <option value="Dreamcast">Dreamcast</option>
+              <option value="Saturn">Saturn</option>
+              <option value="Neo Geo">Neo Geo</option>
+              <option value="Altro">Altro / PC Retro</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tabella Responsiva Collezione -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b-2 border-[#43379c] font-pixel text-[10px] text-[#fee440]">
+                <th class="py-2.5 px-2">TITOLO &amp; NOTE</th>
+                <th class="py-2.5 px-2">CONSOLE</th>
+                <th class="py-2.5 px-2">STATO</th>
+                <th class="py-2.5 px-2 text-right">PAGATO</th>
+                <th class="py-2.5 px-2 text-right">VALORE</th>
+                <th class="py-2.5 px-2 text-right">DIFF</th>
+                <th class="py-2.5 px-2 text-center">AZIONI</th>
+              </tr>
+            </thead>
+            <tbody id="collection-tbody" class="divide-y divide-[#281f4d] text-lg">
+              <!-- Popolato via JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="collection-empty-state" class="hidden text-center py-8 text-[#a39bc2]">
+          <p class="font-pixel text-xs text-[#ff2a85] mb-2">NESSUNA CARTUCCIA TROVATA</p>
+          <p>Aggiungi il tuo primo videogioco retro qui sopra oppure importa un file CSV/JSON.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         SEZIONE 4: MINI-GIOCO ARCADE 16-BIT ("CARTRIDGE DEFENDER")
+         ======================================================================== -->
+    <section id="tab-arcade" class="tab-section hidden">
+      <div class="pixel-box p-4 sm:p-5 text-center">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="text-left">
+            <h2 class="font-pixel text-sm sm:text-base text-[#ff2a85]">CARTRIDGE DEFENDER 16-BIT</h2>
+            <p class="text-lg text-[#a39bc2]">Difendi la tua collezione dai cloni pirata e raccogli i Power-Up dorati!</p>
+          </div>
+          <div class="flex items-center gap-4 bg-[#0a0714] px-3 py-2 border-2 border-[#43379c]">
+            <div>
+              <div class="font-pixel text-[9px] text-[#a39bc2]">SCORE</div>
+              <div id="arcade-score" class="font-pixel text-sm text-[#00f5d4]">00000</div>
+            </div>
+            <div>
+              <div class="font-pixel text-[9px] text-[#a39bc2]">HI-SCORE</div>
+              <div id="arcade-hiscore" class="font-pixel text-sm text-[#fee440]">00000</div>
+            </div>
+            <div>
+              <div class="font-pixel text-[9px] text-[#a39bc2]">LIVES</div>
+              <div id="arcade-lives" class="font-pixel text-sm text-[#ff2a85]">&#9829;&#9829;&#9829;</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Canvas di Gioco -->
+        <div class="relative max-w-[640px] mx-auto my-3">
+          <canvas id="arcade-canvas" width="640" height="480"></canvas>
+
+          <!-- Overlay Start / Game Over -->
+          <div id="arcade-overlay" class="absolute inset-0 bg-[#070510]/85 flex flex-col items-center justify-center p-4">
+            <div id="arcade-overlay-title" class="font-pixel text-lg sm:text-2xl text-[#fee440] mb-2 drop-shadow-[3px_3px_0_#ff2a85]">
+              CARTRIDGE DEFENDER
+            </div>
+            <p id="arcade-overlay-sub" class="text-xl text-[#00f5d4] mb-5 max-w-md">
+              Frecce / A-D per muoverti &bull; SPAZIO per sparare raggi laser 16-bit!
+            </p>
+            <button onclick="startArcadeGame()" class="pixel-btn pixel-btn-pink !text-sm !py-3 !px-6 animate-pulse">
+              &#9654; INSERT COIN / START
+            </button>
+          </div>
+        </div>
+
+        <!-- Controlli Touch Arcade per Mobile / Tablet -->
+        <div class="max-w-[640px] mx-auto mt-4 grid grid-cols-3 gap-3 select-none">
+          <button id="touch-left" class="pixel-btn !py-4 !text-base" aria-label="Sinistra">&#9664; SX</button>
+          <button id="touch-fire" class="pixel-btn pixel-btn-pink !py-4 !text-base" aria-label="Spara">&#128293; FUOCO</button>
+          <button id="touch-right" class="pixel-btn !py-4 !text-base" aria-label="Destra">DX &#9654;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER CONSOLE -->
+    <footer class="mt-8 text-center text-base text-[#a39bc2] pb-4">
+      <p>
+        <span class="text-[#fee440] font-pixel text-[10px]">C - GAMES</span> &bull;
+        Progettato per Collezionisti Retrogaming 8/16-Bit &bull;
+        100% Client-Side &amp; GitHub Pages Ready
+      </p>
+    </footer>
+  </div>
+
+  <!-- ==========================================================================
+       LOGICA JAVASCRIPT COMPLETA (AUDIO CHIPTUNE, RSS, EBAY, CSV/JSON, GAME)
+       ========================================================================== -->
+  <script>
+    /* --------------------------------------------------------------------------
+       1. MOTORE AUDIO CHIPTUNE 16-BIT (WEB AUDIO API - ZERO FILE ESTERNI)
+       -------------------------------------------------------------------------- */
+    const SoundFX = {
+      enabled: true,
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      },
+      playTone(freq, type = 'square', duration = 0.08, vol = 0.08, slideTo = null) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+          }
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {
+          // Ignora eventuali blocchi autoplay del browser
+        }
+      },
+      click() { this.playTone(520, 'square', 0.05, 0.06, 780); },
+      coin() {
+        this.playTone(987.77, 'square', 0.07, 0.08);
+        setTimeout(() => this.playTone(1318.51, 'square', 0.22, 0.08), 70);
+      },
+      laser() { this.playTone(880, 'sawtooth', 0.09, 0.06, 180); },
+      explosion() { this.playTone(140, 'sawtooth', 0.22, 0.1, 35); },
+      powerup() {
+        this.playTone(440, 'triangle', 0.07, 0.09);
+        setTimeout(() => this.playTone(660, 'triangle', 0.07, 0.09), 65);
+        setTimeout(() => this.playTone(880, 'triangle', 0.14, 0.09), 130);
+      }
+    };
+
+    function toggleSound() {
+      SoundFX.enabled = !SoundFX.enabled;
+      document.getElementById('sound-icon').innerHTML = SoundFX.enabled ? '&#128266;' : '&#128263;';
+      document.getElementById('sound-label').textContent = SoundFX.enabled ? 'SFX ON' : 'SFX OFF';
+      if (SoundFX.enabled) SoundFX.coin();
+      showToast(SoundFX.enabled ? 'Effetti sonori 16-bit attivati!' : 'Audio disattivato', 'info');
+    }
+
+    function toggleCRT() {
+      document.body.classList.toggle('crt-enabled');
+      const isOn = document.body.classList.contains('crt-enabled');
+      document.getElementById('crt-label').textContent = isOn ? 'CRT ON' : 'CRT OFF';
+      SoundFX.click();
+    }
+
+    /* --------------------------------------------------------------------------
+       2. SISTEMA NOTIFICHE TOAST & MODALI (SOSTITUISCE ALERT / CONFIRM)
+       -------------------------------------------------------------------------- */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        info: 'border-[#00f5d4] text-[#00f5d4]',
+        success: 'border-[#38b000] text-[#7affb2]',
+        warn: 'border-[#fee440] text-[#fee440]',
+        error: 'border-[#ff2a85] text-[#ff2a85]'
+      };
+      toast.className = `pointer-events-auto bg-[#120d24] border-4 ${colors[type] || colors.info} px-4 py-3 shadow-[4px_4px_0_#000] text-lg transition-opacity duration-300`;
+      toast.innerHTML = `<div class="font-pixel text-[9px] mb-1 text-white">C-GAMES SYSTEM</div><div>${escapeHtml(message)}</div>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function customConfirm(message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const cleanup = (result) => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          document.getElementById('confirm-yes').onclick = null;
+          document.getElementById('confirm-no').onclick = null;
+          resolve(result);
+        };
+
+        document.getElementById('confirm-yes').onclick = () => { SoundFX.click(); cleanup(true); };
+        document.getElementById('confirm-no').onclick = () => { SoundFX.click(); cleanup(false); };
+      });
+    }
+
+    function toggleGithubModal(show) {
+      SoundFX.click();
+      const modal = document.getElementById('github-modal');
+      if (show) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /* --------------------------------------------------------------------------
+       3. NAVIGAZIONE TRA LE 4 TAB PRINCIPALI
+       -------------------------------------------------------------------------- */
+    function switchTab(tabId) {
+      SoundFX.click();
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+      const targetSec = document.getElementById(`tab-${tabId}`);
+      const targetBtn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+      if (targetSec) targetSec.classList.remove('hidden');
+      if (targetBtn) targetBtn.classList.add('active');
+
+      if (tabId === 'arcade') {
+        drawArcadeIdleScreen();
+      }
+    }
+
+    /* --------------------------------------------------------------------------
+       4. SEZIONE 1: AGGREGATORE NOTIZIE RSS LIVE CON FALLBACK OFFLINE
+       -------------------------------------------------------------------------- */
+    const FALLBACK_NEWS = [
+      {
+        title: "Riscoperto prototipo inedito per Super Nintendo cancellato nel 1994",
+        link: "https://www.timeextension.com/",
+        pubDate: "Oggi - Archivio Retro",
+        source: "C-Games Retro Wire",
+        description: "Un team di preservazione digitale ha recuperato una cartuccia EPROM funzionante con 4 livelli giocabili e colonna sonora SPC700 completa."
+      },
+      {
+        title: "Guida al restauro dei condensatori su Sega Mega Drive e Game Gear",
+        link: "https://retrododo.com/",
+        pubDate: "Ieri - Hardware Lab",
+        source: "C-Games Retro Wire",
+        description: "Come sostituire i condensatori elettrolitici SMD per riportare video nitido e audio stereo cristallino sulle console Sega anni '90."
+      },
+      {
+        title: "Nuovo RPG homebrew 16-bit annunciato su cartuccia fisica per Mega Drive",
+        link: "https://www.indieretronews.com/",
+        pubDate: "2 giorni fa - Homebrew",
+        source: "C-Games Retro Wire",
+        description: "Sviluppato in C e Assembly 68000, il titolo promette 25 ore di avventura, parallasse multi-livello e salvataggio su FRAM senza batteria."
+      },
+      {
+        title: "Analisi mercato retrogaming: i titoli CIB 16-bit più ricercati dell'anno",
+        link: "https://www.nintendolife.com/",
+        pubDate: "3 giorni fa - Market Watch",
+        source: "C-Games Retro Wire",
+        description: "Focus sulle quotazioni delle edizioni complete di scatola e manuale per SNES, Neo Geo e PS1 nelle aste europee."
+      }
+    ];
+
+    let currentArticles = [];
+
+    function loadSavedCustomFeeds() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('cgames_custom_rss') || '[]');
+        const select = document.getElementById('rss-source-select');
+        saved.forEach(feed => {
+          if (!Array.from(select.options).some(o => o.value === feed.url)) {
+            const opt = document.createElement('option');
+            opt.value = feed.url;
+            opt.textContent = `${feed.name} (Custom)`;
+            select.appendChild(opt);
+          }
+        });
+      } catch (e) {}
+    }
+
+    function toggleCustomRssBox() {
+      SoundFX.click();
+      document.getElementById('custom-rss-box').classList.toggle('hidden');
+    }
+
+    function addCustomRssFeed() {
+      const nameInput = document.getElementById('custom-rss-name');
+      const urlInput = document.getElementById('custom-rss-url');
+      const name = nameInput.value.trim();
+      const url = urlInput.value.trim();
+
+      if (!name || !url.startsWith('http')) {
+        showToast('Inserisci un nome e un URL valido (http/https).', 'warn');
+        return;
+      }
+
+      const saved = JSON.parse(localStorage.getItem('cgames_custom_rss') || '[]');
+      saved.push({ name, url });
+      localStorage.setItem('cgames_custom_rss', JSON.stringify(saved));
+
+      const select = document.getElementById('rss-source-select');
+      const opt = document.createElement('option');
+      opt.value = url;
+      opt.textContent = `${name} (Custom)`;
+      select.appendChild(opt);
+      select.value = url;
+
+      nameInput.value = '';
+      urlInput.value = '';
+      document.getElementById('custom-rss-box').classList.add('hidden');
+      SoundFX.coin();
+      showToast(`Feed "${name}" aggiunto!`, 'success');
+      fetchRssFeed(true);
+    }
+
+    async function fetchRssFeed(playAudio = false) {
+      if (playAudio) SoundFX.click();
+      const select = document.getElementById('rss-source-select');
+      const feedUrl = select.value;
+      const sourceName = select.options[select.selectedIndex].text;
+      const statusText = document.getElementById('rss-status-text');
+
+      statusText.textContent = `Caricamento feed da ${sourceName}...`;
+
+      // Proxy CORS pubblico (rss2json con fallback allorigins XML)
+      const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(feedUrl)}`;
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 7000);
+        const response = await fetch(apiUrl, { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (!response.ok) throw new Error('HTTP error');
+        const data = await response.json();
+
+        if (data.status === 'ok' && Array.isArray(data.items) && data.items.length > 0) {
+          currentArticles = data.items.slice(0, 12).map(item => {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = item.description || item.content || '';
+            const cleanDesc = (tmp.textContent || tmp.innerText || '').trim().slice(0, 190) + '...';
+            return {
+              title: item.title,
+              link: item.link,
+              pubDate: item.pubDate ? new Date(item.pubDate).toLocaleDateString('it-IT') : 'Recente',
+              source: data.feed?.title || sourceName,
+              description: cleanDesc
+            };
+          });
+          statusText.textContent = `Sincronizzato con successo: ${sourceName}`;
+          renderNewsList();
+          return;
+        }
+        throw new Error('Feed vuoto');
+      } catch (err) {
+        // Fallback elegante se offline o proxy limitato
+        currentArticles = FALLBACK_NEWS;
+        statusText.textContent = 'Modalità Offline / Archivio Locale attivo (Feed remoto non raggiungibile)';
+        renderNewsList();
+      }
+    }
+
+    function renderNewsList() {
+      const grid = document.getElementById('news-grid');
+      const query = document.getElementById('rss-search-input').value.trim().toLowerCase();
+      const filtered = currentArticles.filter(art =>
+        art.title.toLowerCase().includes(query) ||
+        art.description.toLowerCase().includes(query)
+      );
+
+      document.getElementById('rss-count-badge').textContent = `${filtered.length} ARTICOLI`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-6 text-[#a39bc2]">Nessuna notizia corrisponde al filtro "${escapeHtml(query)}".</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(art => `
+        <article class="pixel-box-alt p-4 flex flex-col justify-between hover:border-[#00f5d4] transition-colors">
+          <div>
+            <div class="flex items-center justify-between gap-2 text-sm text-[#00f5d4] mb-1.5">
+              <span class="truncate font-bold uppercase">${escapeHtml(art.source)}</span>
+              <span class="shrink-0 text-[#fee440]">${escapeHtml(art.pubDate)}</span>
+            </div>
+            <h3 class="font-pixel text-xs leading-relaxed text-white mb-2">
+              <a href="${escapeHtml(art.link)}" target="_blank" rel="noopener noreferrer" class="hover:text-[#fee440]">
+                ${escapeHtml(art.title)}
+              </a>
+            </h3>
+            <p class="text-lg text-[#cfc9eb] mb-3">${escapeHtml(art.description)}</p>
+          </div>
+          <div class="pt-2 border-t border-[#372c7a] flex justify-end">
+            <a href="${escapeHtml(art.link)}" target="_blank" rel="noopener noreferrer" class="pixel-btn !text-[10px] !py-1.5 !px-3">
+              LEGGI ARTICOLO &rarr;
+            </a>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    /* --------------------------------------------------------------------------
+       5. SEZIONE 2: VALUTAZIONE PREZZI REALI (EBAY SOLD LISTINGS)
+       -------------------------------------------------------------------------- */
+    function buildEbaySoldUrl(domain = 'it') {
+      const title = document.getElementById('price-title').value.trim();
+      const platform = document.getElementById('price-platform').value;
+      const condition = document.getElementById('price-condition').value;
+
+      let condKeyword = '';
+      if (condition === 'CIB') condKeyword = 'CIB completo';
+      if (condition === 'Sealed') condKeyword = 'Sealed sigillato';
+
+      const query = `${title} ${platform} ${condKeyword}`.trim();
+      // LH_Sold=1 & LH_Complete=1 filtrano esclusivamente le inserzioni vendute e concluse su eBay
+      return `https://www.ebay.${domain}/sch/i.html?_nkw=${encodeURIComponent(query)}&LH_Sold=1&LH_Complete=1&_sop=13`;
+    }
+
+    function openEbaySold(domain) {
+      const title = document.getElementById('price-title').value.trim();
+      if (!title) {
+        showToast('Inserisci prima il titolo del gioco da cercare!', 'warn');
+        return;
+      }
+      SoundFX.click();
+      const url = buildEbaySoldUrl(domain);
+      window.open(url, '_blank', 'noopener,noreferrer');
+      showToast(`Aperta ricerca eBay.${domain.toUpperCase()} Oggetti Venduti!`, 'info');
+    }
+
+    function generateSmartEstimate() {
+      SoundFX.coin();
+      const platform = document.getElementById('price-platform').value;
+      const condition = document.getElementById('price-condition').value;
+
+      const baseMap = {
+        'SNES': 45, 'NES': 35, 'Mega Drive': 32, 'Game Boy': 28,
+        'GBA': 34, 'N64': 42, 'PS1': 30, 'PS2': 22,
+        'Dreamcast': 48, 'Saturn': 65, 'Neo Geo': 180, 'Amiga': 38
+      };
+      const multMap = { 'Loose': 0.65, 'CIB': 1.45, 'Sealed': 3.2 };
+
+      const base = (baseMap[platform] || 35) * (multMap[condition] || 1);
+      const p1 = +(base * (0.9 + Math.random() * 0.12)).toFixed(2);
+      const p2 = +(base * (1.02 + Math.random() * 0.15)).toFixed(2);
+      const p3 = +(base * (0.95 + Math.random() * 0.12)).toFixed(2);
+
+      document.getElementById('sold-price-1').value = p1.toFixed(2);
+      document.getElementById('sold-price-2').value = p2.toFixed(2);
+      document.getElementById('sold-price-3').value = p3.toFixed(2);
+      document.getElementById('sold-label-1').value = `Asta eBay ${platform} (${condition})`;
+      document.getElementById('sold-label-2').value = `Venduto PAL (${condition})`;
+      document.getElementById('sold-label-3').value = `Asta conclusa (${condition})`;
+
+      calculateEbayAverage();
+      showToast('Simulazione 3 vendite eBay aggiornata!', 'success');
+    }
+
+    function calculateEbayAverage() {
+      const prices = [
+        parseFloat(document.getElementById('sold-price-1').value) || 0,
+        parseFloat(document.getElementById('sold-price-2').value) || 0,
+        parseFloat(document.getElementById('sold-price-3').value) || 0
+      ].filter(p => p > 0);
+
+      if (prices.length === 0) {
+        document.getElementById('ebay-avg-price').textContent = '€0.00';
+        document.getElementById('ebay-range-price').textContent = 'Inserisci almeno un prezzo';
+        return 0;
+      }
+
+      const sum = prices.reduce((a, b) => a + b, 0);
+      const avg = sum / prices.length;
+      const min = Math.min(...prices);
+      const max = Math.max(...prices);
+
+      document.getElementById('ebay-avg-price').textContent = `€${avg.toFixed(2)}`;
+      document.getElementById('ebay-range-price').textContent = `Range: €${min.toFixed(2)} - €${max.toFixed(2)}`;
+      return avg;
+    }
+
+    function sendEvaluatedGameToCollection() {
+      const title = document.getElementById('price-title').value.trim();
+      if (!title) {
+        showToast('Inserisci il titolo del gioco prima di aggiungerlo!', 'warn');
+        return;
+      }
+      const platform = document.getElementById('price-platform').value;
+      const condition = document.getElementById('price-condition').value;
+      const avgValue = calculateEbayAverage();
+
+      switchTab('collection');
+      document.getElementById('game-edit-id').value = '';
+      document.getElementById('game-title').value = title;
+      document.getElementById('game-platform').value = platform;
+      document.getElementById('game-condition').value = condition;
+      document.getElementById('game-paid').value = avgValue.toFixed(2);
+      document.getElementById('game-value').value = avgValue.toFixed(2);
+      document.getElementById('game-notes').value = `Valutato su eBay Sold (${new Date().toLocaleDateString('it-IT')})`;
+      document.getElementById('game-title').focus();
+
+      SoundFX.powerup();
+      showToast(`"${title}" precompilato nel modulo Collezione!`, 'success');
+    }
+
+    /* --------------------------------------------------------------------------
+       6. SEZIONE 3: COLLEZIONE VIDEOGIOCHI (CRUD + IMPORT/EXPORT CSV & JSON)
+       -------------------------------------------------------------------------- */
+    const DEFAULT_COLLECTION = [
+      {
+        id: 'demo-1',
+        title: 'Super Mario World',
+        platform: 'SNES',
+        condition: 'CIB',
+        paid: 45.00,
+        value: 75.00,
+        notes: 'PAL ITA con scatola e manuale originali'
+      },
+      {
+        id: 'demo-2',
+        title: 'Sonic the Hedgehog 2',
+        platform: 'Mega Drive',
+        condition: 'CIB',
+        paid: 18.00,
+        value: 28.00,
+        notes: 'Custodia plastica perfetta, manuale incluso'
+      },
+      {
+        id: 'demo-3',
+        title: 'The Legend of Zelda: Link\'s Awakening',
+        platform: 'Game Boy',
+        condition: 'Loose',
+        paid: 25.00,
+        value: 35.00,
+        notes: 'Cartuccia DMG-ZL-ITA testata e funzionante'
+      },
+      {
+        id: 'demo-4',
+        title: 'Metal Gear Solid',
+        platform: 'PS1',
+        condition: 'CIB',
+        paid: 40.00,
+        value: 65.00,
+        notes: 'Doppio CD PAL ITA con demo Silent Hill'
+      }
+    ];
+
+    let collectionData = [];
+
+    function loadCollection() {
+      try {
+        const stored = localStorage.getItem('cgames_collection_v1');
+        if (stored) {
+          collectionData = JSON.parse(stored);
+        } else {
+          collectionData = [...DEFAULT_COLLECTION];
+          saveCollectionToStorage();
+        }
+      } catch (e) {
+        collectionData = [...DEFAULT_COLLECTION];
+      }
+      renderCollection();
+    }
+
+    function saveCollectionToStorage() {
+      localStorage.setItem('cgames_collection_v1', JSON.stringify(collectionData));
+      updateCollectionStats();
+    }
+
+    function updateCollectionStats() {
+      const totalCount = collectionData.length;
+      const totalValue = collectionData.reduce((acc, g) => acc + (parseFloat(g.value) || 0), 0);
+      const totalPaid = collectionData.reduce((acc, g) => acc + (parseFloat(g.paid) || 0), 0);
+      const profit = totalValue - totalPaid;
+
+      document.getElementById('stat-total-count').textContent = totalCount;
+      document.getElementById('stat-total-value').textContent = `€${totalValue.toFixed(2)}`;
+      document.getElementById('stat-total-paid').textContent = `€${totalPaid.toFixed(2)}`;
+
+      const profitEl = document.getElementById('stat-total-profit');
+      const sign = profit >= 0 ? '+' : '-';
+      profitEl.textContent = `${sign}€${Math.abs(profit).toFixed(2)}`;
+      profitEl.className = `font-pixel text-xl sm:text-2xl ${profit >= 0 ? 'text-[#38b000]' : 'text-[#ff2a85]'}`;
+
+      // Aggiorna anche HUD superiore
+      document.getElementById('hud-quick-stats').innerHTML =
+        `GIOCHI: <span class="text-[#00f5d4] font-bold">${totalCount}</span> | VALORE: <span class="text-[#fee440] font-bold">&euro;${totalValue.toFixed(2)}</span>`;
+    }
+
+    function saveGameItem(e) {
+      e.preventDefault();
+      const editId = document.getElementById('game-edit-id').value;
+      const title = document.getElementById('game-title').value.trim();
+      const platform = document.getElementById('game-platform').value;
+      const condition = document.getElementById('game-condition').value;
+      const paid = parseFloat(document.getElementById('game-paid').value) || 0;
+      const value = parseFloat(document.getElementById('game-value').value) || 0;
+      const notes = document.getElementById('game-notes').value.trim();
+
+      if (!title) return;
+
+      if (editId) {
+        const idx = collectionData.findIndex(g => g.id === editId);
+        if (idx !== -1) {
+          collectionData[idx] = { id: editId, title, platform, condition, paid, value, notes };
+          showToast(`"${title}" aggiornato!`, 'success');
+        }
+      } else {
+        collectionData.unshift({
+          id: 'game-' + Date.now(),
+          title,
+          platform,
+          condition,
+          paid,
+          value,
+          notes
+        });
+        showToast(`"${title}" aggiunto alla collezione!`, 'success');
+      }
+
+      SoundFX.coin();
+      saveCollectionToStorage();
+      resetCollectionForm();
+      renderCollection();
+    }
+
+    function editGameItem(id) {
+      const item = collectionData.find(g => g.id === id);
+      if (!item) return;
+
+      SoundFX.click();
+      document.getElementById('game-edit-id').value = item.id;
+      document.getElementById('game-title').value = item.title;
+      document.getElementById('game-platform').value = item.platform;
+      document.getElementById('game-condition').value = item.condition;
+      document.getElementById('game-paid').value = item.paid;
+      document.getElementById('game-value').value = item.value;
+      document.getElementById('game-notes').value = item.notes || '';
+
+      document.getElementById('form-collection-title').textContent = `MODIFICA: ${item.title.toUpperCase()}`;
+      document.getElementById('btn-save-game').innerHTML = '<span>&#128190;</span> AGGIORNA';
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+      document.getElementById('game-title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    async function deleteGameItem(id) {
+      const item = collectionData.find(g => g.id === id);
+      if (!item) return;
+
+      const confirmed = await customConfirm(`Vuoi rimuovere "${item.title}" dalla tua collezione?`);
+      if (!confirmed) return;
+
+      collectionData = collectionData.filter(g => g.id !== id);
+      SoundFX.explosion();
+      saveCollectionToStorage();
+      renderCollection();
+      showToast(`"${item.title}" rimosso.`, 'warn');
+    }
+
+    function resetCollectionForm() {
+      document.getElementById('collection-form').reset();
+      document.getElementById('game-edit-id').value = '';
+      document.getElementById('game-paid').value = '0';
+      document.getElementById('game-value').value = '0';
+      document.getElementById('form-collection-title').textContent = 'AGGIUNGI GIOCO ALLA COLLEZIONE';
+      document.getElementById('btn-save-game').innerHTML = '<span>&#128190;</span> SALVA GIOCO';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+    }
+
+    function renderCollection() {
+      updateCollectionStats();
+      const tbody = document.getElementById('collection-tbody');
+      const emptyState = document.getElementById('collection-empty-state');
+      const search = document.getElementById('collection-search').value.trim().toLowerCase();
+      const platformFilter = document.getElementById('collection-filter-platform').value;
+
+      const filtered = collectionData.filter(item => {
+        const matchesPlatform = platformFilter === 'ALL' || item.platform === platformFilter;
+        const matchesQuery = !search ||
+          item.title.toLowerCase().includes(search) ||
+          (item.notes && item.notes.toLowerCase().includes(search));
+        return matchesPlatform && matchesQuery;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      tbody.innerHTML = filtered.map(item => {
+        const paid = parseFloat(item.paid) || 0;
+        const val = parseFloat(item.value) || 0;
+        const diff = val - paid;
+        const diffClass = diff >= 0 ? 'text-[#38b000]' : 'text-[#ff2a85]';
+        const diffSign = diff >= 0 ? '+' : '-';
+        const badgeClass = item.condition === 'Sealed' ? 'badge-sealed' : (item.condition === 'CIB' ? 'badge-cib' : 'badge-loose');
+
+        return `
+          <tr class="hover:bg-[#231b42]/70 transition-colors">
+            <td class="py-2.5 px-2">
+              <div class="font-bold text-white text-xl">${escapeHtml(item.title)}</div>
+              ${item.notes ? `<div class="text-base text-[#a39bc2]">${escapeHtml(item.notes)}</div>` : ''}
+            </td>
+            <td class="py-2.5 px-2">
+              <span class="font-pixel text-[10px] text-[#00f5d4]">${escapeHtml(item.platform)}</span>
+            </td>
+            <td class="py-2.5 px-2">
+              <span class="font-pixel text-[9px] px-2 py-0.5 ${badgeClass}">${escapeHtml(item.condition)}</span>
+            </td>
+            <td class="py-2.5 px-2 text-right text-[#cfc9eb]">&euro;${paid.toFixed(2)}</td>
+            <td class="py-2.5 px-2 text-right text-[#fee440] font-bold">&euro;${val.toFixed(2)}</td>
+            <td class="py-2.5 px-2 text-right font-bold ${diffClass}">${diffSign}&euro;${Math.abs(diff).toFixed(2)}</td>
+            <td class="py-2.5 px-2 text-center">
+              <div class="inline-flex gap-1.5">
+                <button onclick="editGameItem('${item.id}')" class="pixel-btn !py-1 !px-2 !text-[10px]" title="Modifica">&#9998;</button>
+                <button onclick="deleteGameItem('${item.id}')" class="pixel-btn pixel-btn-pink !py-1 !px-2 !text-[10px]" title="Elimina">&#128465;</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    /* --- Esportazione & Importazione CSV / JSON --- */
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCollectionJSON() {
+      SoundFX.click();
+      const jsonStr = JSON.stringify(collectionData, null, 2);
+      triggerDownload(jsonStr, `c-games-collezione-${new Date().toISOString().slice(0,10)}.json`, 'application/json');
+      showToast('Backup JSON esportato con successo!', 'success');
+    }
+
+    function exportCollectionCSV() {
+      SoundFX.click();
+      const headers = ['Titolo', 'Console', 'Condizione', 'Prezzo_Pagato_EUR', 'Valore_Stimato_EUR', 'Note'];
+      const rows = collectionData.map(g => [
+        `"${String(g.title || '').replace(/"/g, '""')}"`,
+        `"${String(g.platform || '').replace(/"/g, '""')}"`,
+        `"${String(g.condition || '').replace(/"/g, '""')}"`,
+        (parseFloat(g.paid) || 0).toFixed(2),
+        (parseFloat(g.value) || 0).toFixed(2),
+        `"${String(g.notes || '').replace(/"/g, '""')}"`
+      ].join(','));
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      triggerDownload(csvContent, `c-games-collezione-${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Tabella CSV esportata con successo!', 'success');
+    }
+
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const text = e.target.result;
+          let importedItems = [];
+
+          if (file.name.toLowerCase().endsWith('.json')) {
+            const parsed = JSON.parse(text);
+            if (!Array.isArray(parsed)) throw new Error('Formato JSON non valido');
+            importedItems = parsed.map((item, idx) => ({
+              id: item.id || `imp-${Date.now()}-${idx}`,
+              title: String(item.title || 'Senza Titolo'),
+              platform: String(item.platform || 'SNES'),
+              condition: ['Loose', 'CIB', 'Sealed'].includes(item.condition) ? item.condition : 'CIB',
+              paid: parseFloat(item.paid) || 0,
+              value: parseFloat(item.value) || 0,
+              notes: String(item.notes || '')
+            }));
+          } else {
+            // Parsing CSV
+            const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+            if (lines.length < 2) throw new Error('CSV vuoto o privo di righe');
+            for (let i = 1; i < lines.length; i++) {
+              const cols = parseCSVLine(lines[i]);
+              if (cols[0]) {
+                importedItems.push({
+                  id: `csv-${Date.now()}-${i}`,
+                  title: cols[0],
+                  platform: cols[1] || 'SNES',
+                  condition: ['Loose', 'CIB', 'Sealed'].includes(cols[2]) ? cols[2] : 'CIB',
+                  paid: parseFloat(cols[3]) || 0,
+                  value: parseFloat(cols[4]) || 0,
+                  notes: cols[5] || ''
+                });
+              }
+            }
+          }
+
+          if (importedItems.length === 0) throw new Error('Nessun elemento valido trovato');
+
+          collectionData = [...importedItems, ...collectionData];
+          saveCollectionToStorage();
+          renderCollection();
+          SoundFX.powerup();
+          showToast(`Importati ${importedItems.length} giochi nella collezione!`, 'success');
+        } catch (err) {
+          showToast('Errore durante l\'importazione del file CSV/JSON.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* --------------------------------------------------------------------------
+       7. SEZIONE 4: MINI-GIOCO ARCADE 16-BIT ("CARTRIDGE DEFENDER")
+       -------------------------------------------------------------------------- */
+    const canvas = document.getElementById('arcade-canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Sprite matriciali 16-bit disegnati pixel per pixel
+    const SPRITE_SHIP = [
+      "000001100000",
+      "000012210000",
+      "000123321000",
+      "001223322100",
+      "012212212210",
+      "122112211221",
+      "121012210121",
+      "100040040001"
+    ];
+
+    const SPRITE_ALIEN_1 = [
+      "00100000100",
+      "00010001000",
+      "00111111100",
+      "01101110110",
+      "11111111111",
+      "10111111101",
+      "10100000101",
+      "00011011000"
+    ];
+
+    const SPRITE_ALIEN_2 = [
+      "00011111000",
+      "01111111110",
+      "11111111111",
+      "11100100111",
+      "11111111111",
+      "00110001100",
+      "01100100110",
+      "11000000011"
+    ];
+
+    let arcadeState = {
+      running: false,
+      score: 0,
+      hiScore: parseInt(localStorage.getItem('cgames_hiscore') || '0', 10),
+      lives: 3,
+      wave: 1,
+      ship: { x: 300, y: 430, w: 48, h: 32, speed: 6, rapidFireTimer: 0 },
+      bullets: [],
+      enemyBullets: [],
+      enemies: [],
+      powerups: [],
+      particles: [],
+      stars: Array.from({ length: 45 }, () => ({
+        x: Math.random() * 640,
+        y: Math.random() * 480,
+        speed: 0.6 + Math.random() * 1.8,
+        size: Math.random() > 0.7 ? 3 : 2
+      })),
+      enemyDir: 1,
+      enemySpeed: 1.2,
+      keys: { left: false, right: false, fire: false },
+      lastShot: 0,
+      animId: null
+    };
+
+    document.getElementById('arcade-hiscore').textContent = String(arcadeState.hiScore).padStart(5, '0');
+
+    function drawPixelSprite(sprite, x, y, pixelSize, palette) {
+      for (let r = 0; r < sprite.length; r++) {
+        for (let c = 0; c < sprite[r].length; c++) {
+          const code = sprite[r][c];
+          if (code !== '0' && palette[code]) {
+            ctx.fillStyle = palette[code];
+            ctx.fillRect(Math.floor(x + c * pixelSize), Math.floor(y + r * pixelSize), pixelSize, pixelSize);
+          }
+        }
+      }
+    }
+
+    function spawnWave(waveNum) {
+      arcadeState.enemies = [];
+      const rows = Math.min(4, 2 + Math.floor(waveNum / 2));
+      const cols = 8;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          arcadeState.enemies.push({
+            x: 65 + c * 64,
+            y: 55 + r * 44,
+            w: 44,
+            h: 32,
+            type: r % 2 === 0 ? 1 : 2,
+            hp: r === 0 && waveNum > 1 ? 2 : 1
+          });
+        }
+      }
+      arcadeState.enemySpeed = 1.1 + waveNum * 0.28;
+      arcadeState.enemyDir = 1;
+    }
+
+    function updateArcadeHUD() {
+      document.getElementById('arcade-score').textContent = String(arcadeState.score).padStart(5, '0');
+      document.getElementById('arcade-hiscore').textContent = String(arcadeState.hiScore).padStart(5, '0');
+      document.getElementById('arcade-lives').innerHTML = '&#9829;'.repeat(Math.max(0, arcadeState.lives));
+    }
+
+    function drawArcadeIdleScreen() {
+      if (arcadeState.running) return;
+      ctx.fillStyle = '#070510';
+      ctx.fillRect(0, 0, 640, 480);
+      arcadeState.stars.forEach(s => {
+        ctx.fillStyle = '#43379c';
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+      });
+      drawPixelSprite(SPRITE_SHIP, 296, 360, 4, { '1': '#00f5d4', '2': '#ffffff', '3': '#ff2a85', '4': '#fee440' });
+    }
+
+    function startArcadeGame() {
+      SoundFX.coin();
+      document.getElementById('arcade-overlay').classList.add('hidden');
+      arcadeState.running = true;
+      arcadeState.score = 0;
+      arcadeState.lives = 3;
+      arcadeState.wave = 1;
+      arcadeState.ship.x = 296;
+      arcadeState.ship.rapidFireTimer = 0;
+      arcadeState.bullets = [];
+      arcadeState.enemyBullets = [];
+      arcadeState.powerups = [];
+      arcadeState.particles = [];
+      spawnWave(1);
+      updateArcadeHUD();
+
+      if (arcadeState.animId) cancelAnimationFrame(arcadeState.animId);
+      arcadeLoop();
+    }
+
+    function endArcadeGame() {
+      arcadeState.running = false;
+      SoundFX.explosion();
+      if (arcadeState.score > arcadeState.hiScore) {
+        arcadeState.hiScore = arcadeState.score;
+        localStorage.setItem('cgames_hiscore', String(arcadeState.hiScore));
+      }
+      updateArcadeHUD();
+
+      const overlay = document.getElementById('arcade-overlay');
+      document.getElementById('arcade-overlay-title').textContent = 'GAME OVER';
+      document.getElementById('arcade-overlay-sub').textContent = `Punteggio finale: ${arcadeState.score} pt (Ondata ${arcadeState.wave})`;
+      overlay.classList.remove('hidden');
+    }
+
+    function spawnExplosion(x, y, color) {
+      for (let i = 0; i < 12; i++) {
+        arcadeState.particles.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 6,
+          vy: (Math.random() - 0.5) * 6,
+          life: 22,
+          color
+        });
+      }
+    }
+
+    function arcadeLoop() {
+      if (!arcadeState.running) return;
+
+      // Sfondo stellato parallasse
+      ctx.fillStyle = '#070510';
+      ctx.fillRect(0, 0, 640, 480);
+
+      arcadeState.stars.forEach(s => {
+        s.y += s.speed;
+        if (s.y > 480) { s.y = 0; s.x = Math.random() * 640; }
+        ctx.fillStyle = s.size > 2 ? '#6d5ce8' : '#2d2357';
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+      });
+
+      // Movimento navicella giocatore
+      const ship = arcadeState.ship;
+      if (arcadeState.keys.left) ship.x = Math.max(12, ship.x - ship.speed);
+      if (arcadeState.keys.right) ship.x = Math.min(640 - ship.w - 12, ship.x + ship.speed);
+      if (ship.rapidFireTimer > 0) ship.rapidFireTimer--;
+
+      // Sparo laser
+      const now = performance.now();
+      const cooldown = ship.rapidFireTimer > 0 ? 150 : 310;
+      if (arcadeState.keys.fire && now - arcadeState.lastShot > cooldown) {
+        arcadeState.lastShot = now;
+        SoundFX.laser();
+        arcadeState.bullets.push({ x: ship.x + ship.w / 2 - 2, y: ship.y - 10, w: 4, h: 14, vy: -8 });
+        if (ship.rapidFireTimer > 0) {
+          arcadeState.bullets.push({ x: ship.x + 6, y: ship.y, w: 4, h: 12, vy: -8 });
+          arcadeState.bullets.push({ x: ship.x + ship.w - 10, y: ship.y, w: 4, h: 12, vy: -8 });
+        }
+      }
+
+      // Disegna Navicella
+      drawPixelSprite(SPRITE_SHIP, ship.x, ship.y, 4, {
+        '1': ship.rapidFireTimer > 0 ? '#fee440' : '#00f5d4',
+        '2': '#ffffff',
+        '3': '#ff2a85',
+        '4': '#ff9e00'
+      });
+
+      // Proiettili Giocatore
+      ctx.fillStyle = '#00f5d4';
+      arcadeState.bullets = arcadeState.bullets.filter(b => {
+        b.y += b.vy;
+        ctx.fillRect(b.x, b.y, b.w, b.h);
+        return b.y > -20;
+      });
+
+      // Movimento Flotta Aliena
+      let hitEdge = false;
+      arcadeState.enemies.forEach(en => {
+        en.x += arcadeState.enemyDir * arcadeState.enemySpeed;
+        if (en.x <= 14 || en.x + en.w >= 626) hitEdge = true;
+      });
+      if (hitEdge) {
+        arcadeState.enemyDir *= -1;
+        arcadeState.enemies.forEach(en => { en.y += 16; });
+      }
+
+      // Disegna & Gestisci Nemici + Collisioni
+      arcadeState.enemies.forEach(en => {
+        const sprite = en.type === 1 ? SPRITE_ALIEN_1 : SPRITE_ALIEN_2;
+        const pal = en.hp > 1
+          ? { '1': '#fee440' }
+          : (en.type === 1 ? { '1': '#ff2a85' } : { '1': '#9d91ff' });
+        drawPixelSprite(sprite, en.x, en.y, 4, pal);
+
+        // Sparo nemico casuale
+        if (Math.random() < 0.0018 * arcadeState.wave) {
+          arcadeState.enemyBullets.push({ x: en.x + en.w / 2 - 2, y: en.y + en.h, w: 4, h: 12, vy: 4 + arcadeState.wave * 0.3 });
+        }
+
+        // Collisione proiettili giocatore -> nemico
+        arcadeState.bullets.forEach((b, bIdx) => {
+          if (b.x < en.x + en.w && b.x + b.w > en.x && b.y < en.y + en.h && b.y + b.h > en.y) {
+            arcadeState.bullets.splice(bIdx, 1);
+            en.hp--;
+            if (en.hp <= 0) {
+              en.dead = true;
+              arcadeState.score += 100 * arcadeState.wave;
+              SoundFX.explosion();
+              spawnExplosion(en.x + en.w / 2, en.y + en.h / 2, '#ff2a85');
+              // Drop Power-up 15%
+              if (Math.random() < 0.15) {
+                arcadeState.powerups.push({ x: en.x + 14, y: en.y, w: 16, h: 16, vy: 2.5 });
+              }
+            } else {
+              SoundFX.click();
+            }
+          }
+        });
+
+        if (en.y + en.h >= ship.y) {
+          arcadeState.lives = 0;
+        }
+      });
+
+      arcadeState.enemies = arcadeState.enemies.filter(en => !en.dead);
+
+      // Proiettili Nemici
+      ctx.fillStyle = '#ff9e00';
+      arcadeState.enemyBullets = arcadeState.enemyBullets.filter(eb => {
+        eb.y += eb.vy;
+        ctx.fillRect(eb.x, eb.y, eb.w, eb.h);
+        if (eb.x < ship.x + ship.w && eb.x + eb.w > ship.x && eb.y < ship.y + ship.h && eb.y + eb.h > ship.y) {
+          arcadeState.lives--;
+          SoundFX.explosion();
+          spawnExplosion(ship.x + ship.w / 2, ship.y + ship.h / 2, '#00f5d4');
+          updateArcadeHUD();
+          return false;
+        }
+        return eb.y < 500;
+      });
+
+      // Power-Up Cartuccia Dorata (Rapid Fire)
+      arcadeState.powerups = arcadeState.powerups.filter(p => {
+        p.y += p.vy;
+        ctx.fillStyle = '#fee440';
+        ctx.fillRect(p.x, p.y, p.w, p.h);
+        ctx.fillStyle = '#0d091a';
+        ctx.fillRect(p.x + 4, p.y + 3, 8, 6);
+
+        if (p.x < ship.x + ship.w && p.x + p.w > ship.x && p.y < ship.y + ship.h && p.y + p.h > ship.y) {
+          ship.rapidFireTimer = 420; // 7 secondi a 60fps
+          arcadeState.score += 250;
+          SoundFX.powerup();
+          return false;
+        }
+        return p.y < 500;
+      });
+
+      // Particelle Esplosione
+      arcadeState.particles = arcadeState.particles.filter(pt => {
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.life--;
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, 4, 4);
+        return pt.life > 0;
+      });
+
+      // Ondata successiva
+      if (arcadeState.enemies.length === 0) {
+        arcadeState.wave++;
+        SoundFX.powerup();
+        spawnWave(arcadeState.wave);
+      }
+
+      updateArcadeHUD();
+
+      if (arcadeState.lives <= 0) {
+        endArcadeGame();
+        return;
+      }
+
+      arcadeState.animId = requestAnimationFrame(arcadeLoop);
+    }
+
+    // Controlli Tastiera & Touch Arcade
+    window.addEventListener('keydown', (e) => {
+      if (document.getElementById('tab-arcade').classList.contains('hidden')) return;
+      if (['ArrowLeft', 'ArrowRight', 'Space', ' '].includes(e.key)) {
+        e.preventDefault();
+      }
+      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') arcadeState.keys.left = true;
+      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') arcadeState.keys.right = true;
+      if (e.key === ' ' || e.code === 'Space') arcadeState.keys.fire = true;
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') arcadeState.keys.left = false;
+      if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') arcadeState.keys.right = false;
+      if (e.key === ' ' || e.code === 'Space') arcadeState.keys.fire = false;
+    });
+
+    function bindTouchButton(btnId, keyName) {
+      const btn = document.getElementById(btnId);
+      const start = (e) => { e.preventDefault(); arcadeState.keys[keyName] = true; };
+      const end = (e) => { e.preventDefault(); arcadeState.keys[keyName] = false; };
+      btn.addEventListener('touchstart', start, { passive: false });
+      btn.addEventListener('touchend', end, { passive: false });
+      btn.addEventListener('mousedown', start);
+      btn.addEventListener('mouseup', end);
+      btn.addEventListener('mouseleave', end);
+    }
+
+    bindTouchButton('touch-left', 'left');
+    bindTouchButton('touch-right', 'right');
+    bindTouchButton('touch-fire', 'fire');
+
+    /* --------------------------------------------------------------------------
+       8. PWA MANIFEST INLINE, SERVICE WORKER OFFLINE & EXPORT INDEX.HTML
+       -------------------------------------------------------------------------- */
+    let deferredInstallPrompt = null;
+
+    function setupPWA() {
+      // Icona SVG 16-bit codificata per manifest PWA
+      const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#120d24"/><rect x="12" y="8" width="40" height="48" fill="#6d5ce8"/><rect x="18" y="14" width="28" height="20" fill="#ff2a85"/><rect x="22" y="18" width="20" height="12" fill="#fee440"/></svg>`;
+      const iconUrl = 'data:image/svg+xml;utf8,' + encodeURIComponent(iconSvg);
+
+      const manifestObj = {
+        name: 'C - Games | 16-Bit Retro Hub',
+        short_name: 'C - Games',
+        start_url: './',
+        display: 'standalone',
+        background_color: '#0d091a',
+        theme_color: '#120d24',
+        description: 'Hub Retrogaming 16-Bit, RSS Live, Valutazione eBay Sold, Collezione CSV/JSON e Mini-Gioco Arcade.',
+        icons: [
+          { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+          { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+        ]
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+      document.getElementById('pwa-manifest').href = URL.createObjectURL(manifestBlob);
+
+      // Registrazione Service Worker tramite Blob per caching offline su GitHub Pages
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        const swCode = `
+          const CACHE_NAME = 'c-games-16bit-v1';
+          self.addEventListener('install', (e) => {
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (e) => {
+            e.waitUntil(clients.claim());
+          });
+          self.addEventListener('fetch', (e) => {
+            if (e.request.method !== 'GET') return;
+            e.respondWith(
+              fetch(e.request)
+                .then((res) => {
+                  const clone = res.clone();
+                  caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
+                  return res;
+                })
+                .catch(() => caches.match(e.request))
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        document.getElementById('pwa-install-btn').classList.remove('hidden');
+      });
+
+      const updateOnlineStatus = () => {
+        const el = document.getElementById('net-status');
+        if (navigator.onLine) {
+          el.textContent = 'ONLINE MODE';
+          el.className = 'text-[#00f5d4]';
+        } else {
+          el.textContent = 'OFFLINE CACHE MODE';
+          el.className = 'text-[#ff9e00]';
+        }
+      };
+      window.addEventListener('online', updateOnlineStatus);
+      window.addEventListener('offline', updateOnlineStatus);
+      updateOnlineStatus();
+    }
+
+    async function installPWA() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast('C - Games installata sul tuo dispositivo!', 'success');
+      }
+      deferredInstallPrompt = null;
+      document.getElementById('pwa-install-btn').classList.add('hidden');
+    }
+
+    function downloadSelfHtml() {
+      SoundFX.click();
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      triggerDownload(fullHtml, 'index.html', 'text/html;charset=utf-8');
+      showToast('File index.html scaricato! Pronto per GitHub.', 'success');
+    }
+
+    /* --------------------------------------------------------------------------
+       9. INIZIALIZZAZIONE ALL'AVVIO
+       -------------------------------------------------------------------------- */
+    window.addEventListener('DOMContentLoaded', () => {
+      setupPWA();
+      loadSavedCustomFeeds();
+      fetchRssFeed(false);
+      calculateEbayAverage();
+      loadCollection();
+      drawArcadeIdleScreen();
+    });
+  </script>
+</body>
+</html>
